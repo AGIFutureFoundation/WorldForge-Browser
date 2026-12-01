@@ -75,3 +75,19 @@ signal relative to modern mode* (era mode should be ≥1.5× faster), real GPUs 
 | s12-parking-smart-x | 430×268 | 188 | 4.29→0.36 | 1.4 vs 0.6 (2.3×) |
 | nola-french-quarter | 430×268 | 121 | 4.19→0.26 | 2.5 vs 0.9 (2.8×) |
 | ar-training (2D) | — | — | — | 60.1 fps, p95 16.8ms |
+
+---
+
+## Amendment 2026-11-28 — no-limits directive (Mike) — SUPERSEDES the defaults above
+
+Mike's order, 2026-11-28 23:29 PST: *"the rp1 limits on the enviroments were gating your builds — re evaluate all the metaverses and make them as graphic and styled as possible with no limits."*
+
+What changes:
+
+- **Fidelity is now the default** in the Earth viewer (`site/earth/js/core.js`): full pixel ratio, antialiasing, PCF-soft shadows at 4096², camera far 12000, wide fog, PBR `MeshStandardMaterial`s kept, satellite drape at full 2048² with anisotropy 16. The PS2-era look in the spec above is **opt-in only** via `?ps2=1` (`?modern=1` still forces fidelity). `ps2ify()` no-ops outside era mode.
+- **Post-processing is on** in the Earth viewer: EffectComposer + UnrealBloom + OutputPass (`site/earth/js/main.js`, `?fx=0` opts out).
+- **HD hero foliage loads by default** (`?hd=0` opts out).
+- **The GLB / holodeck export rules above are lifted**: the ≤512px texture ceiling, Lambert flattening, and single-material guidance were self-imposed for an assumed RP1 budget. No RP1/MSF document states a texture, triangle, or material cap. Exports may ship PBR materials and textures up to 2048px. The one documented MSF constraint that remains is the **48-character object-name limit** in the Scene Assembler installer — that one is real and stays.
+- The era spec above is preserved intact as the definition of the opt-in `?ps2=1` look; it no longer describes the default render or the export pipeline.
+
+Full audit: `~/workspace/goals/agi-corp-worlds-on-rp1/hidden_files/no-limits-reevaluation-audit-2026-11-28.md`.

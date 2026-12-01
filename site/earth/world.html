@@ -27,7 +27,7 @@ button:hover{background:#21454f}button.ok{background:#1f6b4c}button.no{backgroun
 <canvas id="c" aria-label="3-D world"></canvas>
 <div class="panel" id="top"><h1 id="title">WorldForge Earth</h1><div id="place"></div><div id="facts"></div>
   <div class="muted" id="rp1" style="margin-top:4px"></div>
-  <div class="muted" style="margin-top:6px"><a href="index.html">All worlds</a> · drag to orbit · scroll to zoom · click an avatar to talk · <a id="hdlink" href="#">HD foliage</a> · <a id="tourlink" href="#">guided tour</a> · <a id="modernlink" href="#">modern HQ</a></div></div>
+  <div class="muted" style="margin-top:6px"><a href="index.html">All worlds</a> · drag to orbit · scroll to zoom · click an avatar to talk · <a id="hdlink" href="#">light foliage</a> · <a id="tourlink" href="#">guided tour</a> · <a id="modernlink" href="#">PS2 era look</a></div></div>
 <div class="panel" id="side">
   <h2>The world</h2><div id="about"></div>
   <h2>Trades training simulator</h2><div id="trades" class="muted">loading...</div>
@@ -45,9 +45,9 @@ button:hover{background:#21454f}button.ok{background:#1f6b4c}button.no{backgroun
 <div id="credit"></div>
 <script>
   const u = new URL(location.href);
-  document.getElementById('hdlink').href = (u.searchParams.set('hd', '1'), u.search);
+  document.getElementById('hdlink').href = (u.searchParams.set('hd', '0'), u.search);
   const v = new URL(location.href); v.searchParams.set('tour', '1'); document.getElementById('tourlink').href = v.search;
-  const m = new URL(location.href); m.searchParams.set('modern', '1'); document.getElementById('modernlink').href = m.search;
+  const m = new URL(location.href); m.searchParams.delete('modern'); m.searchParams.set('ps2', '1'); document.getElementById('modernlink').href = m.search;
   window.__wf = window.__wf || {};
   window.__wf.closeModule = () => { document.getElementById('module-panel').style.display = 'none'; };
 </script>

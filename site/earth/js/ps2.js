@@ -1,4 +1,4 @@
-// ps2.js: PS2-era look for WorldForge Earth (default; ?modern=1 opts out).
+// ps2.js: PS2-era look for WorldForge Earth (OPT-IN since 2026-11-28; ?ps2=1 enables it, fidelity is the default).
 // Swaps MeshStandardMaterial -> MeshLambertMaterial (per-vertex Gouraud lighting), snaps
 // texture filtering to nearest (big chunky texels), enforces the era texture page budget
 // (nothing larger than 512px: the satellite drape and hero foliage get downscaled at load),
@@ -6,6 +6,7 @@
 // when late content (HD foliage) lands. Returns (and stashes on window.__wf.ps2) the stats
 // ps2_probe.mjs reports: materials swapped, maps downscaled, texture megapixels before/after.
 import * as THREE from 'three';
+import { PS2 } from './core.js';
 
 const PAGE = 512;          // era texture page ceiling (SMARTCITI-STYLE.md: 512 hero, 256 typical)
 
@@ -24,7 +25,7 @@ function eraizeMap(map) {
 }
 
 export function ps2ify(scene) {
-  if (new URLSearchParams(location.search).get('modern') === '1') return { on: false };
+  if (!PS2) return { on: false };   // era look is opt-in (?ps2=1) since the 2026-11-28 no-limits directive
   const swap = new Map(); const stats = { on: true, materials: 0, mapsDownscaled: 0, mpBefore: 0, mpAfter: 0 };
   const conv = (m) => {
     if (!m || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return m;

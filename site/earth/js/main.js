@@ -1,4 +1,4 @@
-// WorldForge Earth: one world page. ?world=<slug>  [&t=<hour>] [&hd=1] [&tour=1]
+// WorldForge Earth: one world page. ?world=<slug>  [&t=<hour>] [&hd=0] [&tour=1] [&ps2=1]
 import * as THREE from 'three';
 import { makeStage, makeGround, drapeImagery, makeBuildings, clock, uniforms } from './core.js';
 import { makeVegetation, loadHeroFoliage } from './nature.js';
@@ -9,6 +9,10 @@ import { makeSkyFX, weatherPanel } from './fx.js';
 import { makeGame } from './game.js';
 import { wireHud } from './hud.js';
 import { ps2ify } from './ps2.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { initTraining, SCENARIOS } from './training-sim.js';
 import { wireMotionCorpus } from './motion.js';
 
@@ -44,6 +48,19 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
   }
 
   const S = makeStage($('c'));
+  // Post-processing (no-limits pass, 2026-11-28): EffectComposer + subtle UnrealBloom + OutputPass.
+  // Falls back to the plain renderer if the composer cannot be created.
+  let composer = null;
+  if (new URLSearchParams(location.search).get('fx') !== '0') {
+    try {
+      composer = new EffectComposer(S.renderer);
+      composer.setPixelRatio(S.renderer.getPixelRatio());
+      composer.addPass(new RenderPass(S.scene, S.camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.82));
+      composer.addPass(new OutputPass());
+      addEventListener('resize', () => composer.setSize($('c').clientWidth, $('c').clientHeight));
+    } catch (e) { console.warn('post-processing unavailable, plain renderer', e); composer = null; }
+  }
   const ground = makeGround(geo); S.scene.add(ground.mesh, ground.skirt);
   S.setSun(+(q.get('t') || 10.5));
   const wind = DIRS[world?.wind?.prevailing_from] || [0.8, 0.4], ws = Math.min(world?.wind?.mean_mps ?? 4, 12) / 4;
@@ -67,7 +84,7 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
   // ---- game layer: NPC agents + district pavilions + Steward Seals + learning board
   const game = makeGame({ S, ground, world, slug, quests: world?.quests || [] });
   S.scene.add(game.group); window.__wfTalkers = game.talkers;
-  if (q.get('hd') === '1') loadHeroFoliage(S.scene, ground).then(() => ps2ify(S.scene)); // re-run the PS2 pass when late meshes land;
+  if (q.get('hd') !== '0') loadHeroFoliage(S.scene, ground).then(() => ps2ify(S.scene)); // HD hero foliage by default (?hd=0 opts out); ps2ify re-runs only in era mode
 
   const counts = { ...veg.userData.counts, buildings: geo?.features?.building?.length || 0, ...water.userData.counts,
     robots: fleet.userData.episodes.length, zones: zones.length, imageryZoom: img?.zoom || 0 };
@@ -115,7 +132,7 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
   }
 
   const tour = q.get('tour') === '1';
-  const ps2 = ps2ify(S.scene);   // PS2 pass: vertex-lit look + texture budget + CRT overlay (no-op with ?modern=1)
+  const ps2 = ps2ify(S.scene);   // PS2 pass: vertex-lit look + texture budget + CRT overlay (era mode only, ?ps2=1)
   const stops = zones.length ? [new THREE.Vector3(0, 0, 0), ...zones.map(z => new THREE.Vector3(z.x, ground.height(z.x, z.z), z.z))] : [new THREE.Vector3(0, 0, 0)];
   let tourI = 0, tourClock = 0;
   if (tour) fly(stops[0], 140);
@@ -128,7 +145,7 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
     if (flyT) { flyT.t = Math.min(flyT.t + dt / 2.5, 1); const e = flyT.t * flyT.t * (3 - 2 * flyT.t);
       S.camera.position.lerpVectors(flyT.from, flyT.to, e); S.controls.target.lerp(flyT.look, e * 0.25 + 0.05); if (flyT.t >= 1) flyT = null; }
     if (tour && !flyT && (tourClock += dt) > 2.5) { tourClock = 0; tourI = (tourI + 1) % stops.length; fly(stops[tourI], tourI === 0 ? 140 : 34); }
-    S.controls.update(); S.renderer.render(S.scene, S.camera);
+    S.controls.update(); if (composer) composer.render(); else S.renderer.render(S.scene, S.camera);
   });
   $('status').hidden = true;
   window.__wf = { ready: true, slug, counts, ps2, trainingScenarios: scenarios, records: () => fleet.userData.records.length, fly, stops, training,

@@ -8,10 +8,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const clock = new THREE.Clock();
 export const uniforms = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2(1, 0.3) }, uWeather: { value: 'clear' } };
 
-// PS2-era look is the DEFAULT for worlds: vertex-lit materials, half-res render with chunky
-// pixel upscale, hard basic shadows, pop-in fog, short draw distance. ?modern=1 opts out
-// and restores the full-fidelity renderer (antialiasing, PCF soft shadows, ACES exposure).
-export const PS2 = new URLSearchParams(location.search).get('modern') !== '1';
+// Fidelity is the DEFAULT for worlds (Mike's no-limits directive, 2026-11-28: stop designing
+// down to assumed RP1 caps). The PS2-era look (vertex-lit materials, half-res render with chunky
+// pixel upscale, hard basic shadows, pop-in fog, short draw distance) is now OPT-IN via ?ps2=1.
+// ?modern=1 still forces full fidelity. See SMARTCITI-STYLE.md amendment 2026-11-28.
+const _q = new URLSearchParams(location.search);
+export const PS2 = _q.get('ps2') === '1' && _q.get('modern') !== '1';
 
 export function makeStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PS2, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -25,7 +27,7 @@ export function makeStage(canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PS2 ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; // hard-edged PS2-era shadows
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.5, PS2 ? 4800 : 9000);     // shorter draw distance in PS2 mode
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.5, PS2 ? 4800 : 12000);     // shorter draw distance in PS2 mode
   camera.position.set(-260, 210, 320);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.maxDistance = 1600;
@@ -34,11 +36,11 @@ export function makeStage(canvas) {
   const su = sky.material.uniforms;
   su.turbidity.value = 6; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
   const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
-  sun.castShadow = true; sun.shadow.mapSize.set(PS2 ? 1024 : 2048, PS2 ? 1024 : 2048);
+  sun.castShadow = true; sun.shadow.mapSize.set(PS2 ? 1024 : 4096, PS2 ? 1024 : 4096);
   Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 10, far: 2000 });
   scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe6ff, 0x5a5236, PS2 ? 1.35 : 0.9));
   scene.background = new THREE.Color(0x9ec4e6);
-  scene.fog = PS2 ? new THREE.Fog(0xb4d0ea, 420, 2300) : new THREE.Fog(0xb4d0ea, 900, 3200); // pop-in fog: the PS2 draw-distance trick
+  scene.fog = PS2 ? new THREE.Fog(0xb4d0ea, 420, 2300) : new THREE.Fog(0xb4d0ea, 1100, 4600); // pop-in fog: the PS2 draw-distance trick
   const sunDir = new THREE.Vector3();
   function setSun(hour) {           // 6..18 daylight arc
     const t = (hour - 6) / 12, elev = Math.sin(Math.PI * Math.min(Math.max(t, 0.02), 0.98)) * 62 + 3;
@@ -114,7 +116,7 @@ export async function drapeImagery(geo, ground, onProgress) {
   const sx = (nw[0] - x0) * 256, sy = (nw[1] - y0) * 256, sw = (se[0] - nw[0]) * 256, sh = (se[1] - nw[1]) * 256;
   out.getContext('2d').drawImage(big, sx, sy, sw, sh, 0, 0, 2048, 2048);
   const tex = new THREE.CanvasTexture(out);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
   ground.mesh.material.map = tex; ground.mesh.material.color.set(0xffffff); ground.mesh.material.needsUpdate = true;
   return { zoom: Z, tiles: total, credit: IMAGERY.esri.credit, canvas: out };
 }
@@ -123,8 +125,8 @@ export async function drapeImagery(geo, ground, onProgress) {
 // heights) with PROCEDURAL FACHADES: per-wall UVs, window grids / brick / glass chosen by the
 // building's real height class, dark roofs. All textures drawn once on a canvas.
 function facadeTex(kind) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d'); x.scale(2, 2);   // draw in the original 256x128 space at 2x resolution
   if (kind === 'glass') {
     x.fillStyle = '#7e9bb5'; x.fillRect(0, 0, 256, 128);
     for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) {
@@ -156,7 +158,7 @@ function facadeTex(kind) {
       x.fillRect(10 + i * 42, 8, 24, 16); }
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -182,7 +184,7 @@ export function makeBuildings(geo, ground) {
     let area = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; area += a[0] * b[1] - b[0] * a[1]; }
     area = Math.abs(area) / 2; if (area < 12) continue;
     const h = f.h || Math.min(9 + Math.sqrt(area) * 0.35, 24);
-    const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+    const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.3, bevelSegments: 1, steps: 1 });
     g.rotateX(-Math.PI / 2);
     let minY = Infinity; for (const [x, z] of p) minY = Math.min(minY, ground.height(x, z));
     g.translate(0, minY - 0.3, 0);
