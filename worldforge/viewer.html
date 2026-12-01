@@ -176,18 +176,18 @@ const SHELL = { x: 5.95, zBack: -4.95, zFront: 4.35 }, ROOM = { x: 5.0, z: 4.0, 
 // ------------------------------------------------------------------------------------------ renderer ----
 const stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: TOUR, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TOUR ? 1 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TOUR ? 1 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.tabIndex = 0;
 stage.prepend(renderer.domElement);
-const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#9fb6c8');
-scene.fog = new THREE.Fog('#9fb6c8', 300, 1150);
-const camera = new THREE.PerspectiveCamera(52, 1, 0.5, 2600);
+scene.fog = new THREE.Fog('#9fb6c8', 500, 2400);
+const camera = new THREE.PerspectiveCamera(52, 1, 0.5, 6000);
 camera.position.set(160, 110, 220);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = !TOUR; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 1.5; controls.maxDistance = 900;
@@ -195,7 +195,7 @@ if (TOUR) controls.enabled = false;
 
 const hemi = new THREE.HemisphereLight('#cfe3ff', '#3a4030', 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff0dc', 2.7);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 const roomLight = new THREE.PointLight('#fff1dd', 0, 16, 1.6); scene.add(roomLight);
 const sunDir = new THREE.Vector3(-0.45, 0.62, -0.64).normalize();
@@ -228,7 +228,7 @@ function loadGLB(url) {
 // LOD1 (worldforge/lod/build_lod.py): far copies of the landmark and avatar GLBs, used beyond LOD_M metres. Interactive
 // views stream LOD1 first and fetch LOD0 only when the camera comes within LOD_FETCH_M; tour/recording views load both
 // up front so a synchronous __wfShot never waits. Without an index entry the LOD0 file is used alone, as before.
-const LOD_M = 60, LOD_FETCH_M = 95;
+const LOD_M = 220, LOD_FETCH_M = 340;
 function lod1Of(ref) {
   const idx = S.lodIdx; if (!idx || !ref) return null;
   const rel = String(ref).replace(/^worldforge\/out\//, '');
@@ -268,12 +268,12 @@ function makeTex(w, h, seed, draw, { repeat = true, srgb = true } = {}) {
 }
 function wrapDot(g, x, y, w, h, n, m = n) { for (const dx of [0, -n, n]) for (const dy of [0, -m, m]) { const X = x + dx, Y = y + dy; if (X + w < 0 || Y + h < 0 || X > n || Y > m) continue; g.fillRect(X, Y, w, h); } }
 const TEX = {
-  get grass() { return this._g ??= makeTex(512, 512, 11, (g, n, _, r) => {
+  get grass() { return this._g ??= makeTex(1024, 1024, 11, (g, n, _, r) => {
     g.fillStyle = '#56713f'; g.fillRect(0, 0, n, n);
     for (let i = 0; i < 60; i++) { const x = r() * n, y = r() * n, rad = 30 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); const l = r() < .5; gr.addColorStop(0, l ? 'rgba(140,160,80,.16)' : 'rgba(30,50,25,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; for (const dx of [0, -n, n]) for (const dy of [0, -n, n]) { g.save(); g.translate(dx, dy); g.fillRect(x - rad, y - rad, rad * 2, rad * 2); g.restore(); } }
     for (let i = 0; i < 16000; i++) { g.fillStyle = `hsla(${82 + r() * 26},${30 + r() * 18}%,${26 + r() * 14}%,${0.35 + r() * 0.4})`; const w = 0.8 + r() * 1.4; wrapDot(g, r() * n, r() * n, w, w * (1.5 + r() * 2.5), n); }
   }); },
-  get paving() { return this._p ??= makeTex(512, 512, 23, (g, n, _, r) => {
+  get paving() { return this._p ??= makeTex(1024, 1024, 23, (g, n, _, r) => {
     g.fillStyle = '#8f8a80'; g.fillRect(0, 0, n, n);
     const tw = 128, th = 64;
     for (let row = 0; row < n / th; row++) for (let col = -1; col < n / tw + 1; col++) {
@@ -282,7 +282,7 @@ const TEX = {
     }
     for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < .5 ? '40,38,34' : '250,248,240'},${.05 + r() * .09})`; wrapDot(g, r() * n, r() * n, 1 + r() * 2, 1 + r() * 2, n); }
   }); },
-  get asphalt() { return this._a ??= makeTex(256, 512, 37, (g, w, h, r) => {
+  get asphalt() { return this._a ??= makeTex(512, 1024, 37, (g, w, h, r) => {
     g.fillStyle = '#3b3e43'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < .5 ? '20,20,22' : '150,150,150'},${.08 + r() * .14})`; wrapDot(g, r() * w, r() * h, 1 + r() * 1.6, 1 + r() * 1.6, w, h); }
     g.fillStyle = 'rgba(235,235,225,.85)'; g.fillRect(w * .04, 0, w * .03, h); g.fillRect(w * .93, 0, w * .03, h);
@@ -771,7 +771,7 @@ function clearOf(x, z, m) {
 function buildTrees() {
   const rnd = mulberry32(hashStr(S.slug + ':trees')), pts = [];
   const maxR = Math.min(S.extent + 150, 520);
-  for (let i = 0; i < 5000 && pts.length < 520; i++) {
+  for (let i = 0; i < 20000 && pts.length < 1800; i++) {
     const a = rnd() * Math.PI * 2, r = 30 + Math.sqrt(rnd()) * (maxR - 30), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!clearOf(x, z, 0)) continue; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - z) < 5.5)) continue;
     pts.push([x, z, 0.75 + rnd() * 0.8, rnd(), rnd() * Math.PI * 2]);
