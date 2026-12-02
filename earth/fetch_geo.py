@@ -2,7 +2,7 @@
 """Bake the real ground under every WorldForge world, once, over the network.
 
 For each world in earth/locations.json this writes site/earth/data/<slug>.geo.json:
-  - a 129x129 elevation grid over a 1200 m square (AWS Terrain Tiles / Mapzen Terrarium, open data)
+  - a 257x257 elevation grid over a 1200 m square (AWS Terrain Tiles / Mapzen Terrarium, open data)
   - OpenStreetMap features in that square: buildings, water, rivers, woods, parks, roads, single trees
     (Overpass API; (c) OpenStreetMap contributors, ODbL)
   - a basketball court site: the free, flat 32 x 20 m rectangle nearest the plaza
@@ -17,12 +17,12 @@ from PIL import Image
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / 'site' / 'earth' / 'data'
 HALF = 600          # metres from the centre to the edge of the square
-N = 129             # elevation grid samples per side
+N = 257             # elevation grid samples per side (raised from 129 on 2026-12-01, no-limits standard)
 Z = 14              # terrarium zoom (~9.5 m/px at the equator)
 UA = {'User-Agent': 'WorldForge-Earth/1.0 (AGI Future Foundation; github.com/AGIFutureFoundation/WorldForge-Browser)'}
 OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
             'https://overpass.kumi.systems/api/interpreter']
-MAX_BUILDINGS = 1400
+MAX_BUILDINGS = 4000  # raised from 1400 on 2026-12-01, no-limits standard
 KINDS = ('building', 'water', 'river', 'wood', 'scrub', 'sand', 'park', 'pitch', 'road', 'tree')
 
 

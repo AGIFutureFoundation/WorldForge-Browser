@@ -69,14 +69,17 @@ export function scatterSpots(geo, H) {
       }
     }
   };
-  fill(geo.features.wood, 1.4, ['tree', 'tree', 'tree', 'shrub']);
-  fill(geo.features.scrub, 1.2, ['shrub', 'shrub', 'tree', 'flower']);
-  fill(geo.features.park, 1.1, ['grass', 'grass', 'flower', 'shrub', 'tree']);
+  // Random 'tree' placements removed 2026-12-01 (Mike's order): fills scatter only shrubs/flowers/grass.
+  // spots.tree is still filled below, but ONLY from geo.features.tree — real OSM-mapped tree nodes at
+  // real-world positions (sourced data, not random scatter) — and those placements are kept.
+  fill(geo.features.wood, 1.4, ['shrub']);
+  fill(geo.features.scrub, 1.2, ['shrub', 'shrub', 'flower']);
+  fill(geo.features.park, 1.1, ['grass', 'grass', 'flower', 'shrub']);
   for (const [x, z] of geo.features.tree) if (Math.abs(x) < H && Math.abs(z) < H) spots.tree.push([x, z]);
   // a garden ring round the plaza so every world has greenery where people arrive
   for (let i = 0; i < 320; i++) {
     const a = rng() * 6.283, r = 30 + rng() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (!blocked(x, z)) spots[['flower', 'grass', 'shrub', 'flower', 'tree'][i % 5]].push([x, z]);
+    if (!blocked(x, z)) spots[['flower', 'grass', 'shrub', 'flower', 'shrub'][i % 5]].push([x, z]);
   }
   return spots;
 }
@@ -107,7 +110,10 @@ export function makeVegetation(geo, ground, biome = 'temperate-forest') {
 }
 
 // ---------------------------------------------------------------- HD hero foliage (Poly Haven CC0, CDN, on demand)
-export const HERO = ['shrub_04', 'shrub_02', 'fern_02', 'flower_gazania', 'flower_ursinia', 'dandelion_01', 'quiver_tree_01', 'pachira_aquatica_01'];
+// Hero plants are placed by loadHeroFoliage at scatter spots on a ring round the plaza (not at OSM/data
+// spots), so tree-type heroes were removed from this list 2026-12-01 (Mike's order): 'quiver_tree_01'
+// and 'pachira_aquatica_01' (a tree) are gone; shrubs/ferns/flowers stay.
+export const HERO = ['shrub_04', 'shrub_02', 'fern_02', 'flower_gazania', 'flower_ursinia', 'dandelion_01'];
 export async function loadHeroFoliage(scene, ground, spots = 64) {
   const loader = new GLTFLoader(), g = new THREE.Group(); g.name = 'hero-foliage (Poly Haven CC0)';
   for (const [k, id] of HERO.entries()) {
