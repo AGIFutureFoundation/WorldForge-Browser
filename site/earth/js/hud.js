@@ -28,7 +28,7 @@ export function wireHud({ slug, geo, img, world, trades, programs, course, count
     $('trades').innerHTML = trades.scenarios.map(s => {
       const mod = mods[s.module_link] || {};
       const mb = mod.id ? `<button class="module-btn" onclick="window.__wf.showModule('${s.module_link}',${mj})">Module</button>` : '';
-      return `<details><summary>${esc(s.trade||s.level||'')} · ${esc(s.certification_level||'')}${mb}</summary><p><b>${esc(s.task||'')}</b></p>${s.location?`<p>${esc(s.location)}</p>`:''}${(s.learning_objectives||[]).map(o=>`<p>${esc(o)}</p>`).join('')}${s.duration_minutes?`<p>${esc(s.duration_minutes)} min</p>`:''}</details>`;
+      return `<details><summary>${esc(s.trade||s.level||'')} · ${esc(s.certification_level||'')}${mb}</summary><p><b>${esc(s.task||'')}</b></p>${s.location?`<p>${esc(s.location)}</p>`:''}${s.company_robot?`<p class="company-robot">🤖 Robot assist: <b>${esc(s.company_robot.name)}</b> · ${esc(s.company_robot.description)}${s.company_robot.replaces?` (was ${esc(s.company_robot.replaces)})`:''}</p>`:''}${(s.learning_objectives||[]).map(o=>`<p>${esc(o)}</p>`).join('')}${s.duration_minutes?`<p>${esc(s.duration_minutes)} min</p>`:''}</details>`;
     }).join('') + (trades.credential?`<p class="muted">Credential: <b>${esc(trades.credential.name)}</b></p>`:'');
   }
   if (trades && trades.k12_programs) {

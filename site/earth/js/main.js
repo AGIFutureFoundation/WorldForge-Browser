@@ -5,6 +5,7 @@ import { makeVegetation, loadHeroFoliage } from './nature.js';
 import { makeWater } from './water.js';
 import { makeCards, makeAvatars, makeQuestRings } from './play.js';
 import { makeFleet } from './robots.js';
+import { annotateTrades, makeTradeRobots } from './company-robots.js';
 import { makeSkyFX, weatherPanel } from './fx.js';
 import { makeGame } from './game.js';
 import { wireHud } from './hud.js';
@@ -76,6 +77,8 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
   const avatars = makeAvatars(lines?.[slug], zones, ground); S.scene.add(avatars);
   const rings = makeQuestRings(zones, ground, world?.quests || []); S.scene.add(rings);
   const fleet = makeFleet(robots?.tasks || [], zones, ground, { slug, place: geo?.place || slug }); S.scene.add(fleet);
+  const tradeUse = await annotateTrades(trades);   // company robot per union trade scenario
+  const tradeBots = makeTradeRobots(tradeUse, zones, ground); S.scene.add(tradeBots);
 
   // ---- living sky + weather (wind gusts drive the shared foliage field), weather HUD
   const fx = makeSkyFX({ S, world, baseWind: [wind[0] * ws || 0.8, wind[1] * ws || 0.3],
@@ -140,6 +143,7 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05), time = clock.elapsedTime; uniforms.uTime.value = time;
     // robots run on real time (capped, sub-stepped) so slow GPUs still produce training episodes at the same rate
     for (let left = Math.min(raw, 0.5); left > 1e-4; left -= 0.05) fleet.userData.tick(Math.min(left, 0.05));
+    tradeBots.userData.tick(dt);
     avatars.userData.tick(dt, time); rings.userData.tick(time, S.camera.position);
     fx.tick(dt, time); game.group.userData.tick && game.group.userData.tick(time);
     if (flyT) { flyT.t = Math.min(flyT.t + dt / 2.5, 1); const e = flyT.t * flyT.t * (3 - 2 * flyT.t);
@@ -149,6 +153,8 @@ const DIRS = { N: [0, 1], NE: [-0.7, 0.7], E: [-1, 0], SE: [-0.7, -0.7], S: [0, 
   });
   $('status').hidden = true;
   window.__wf = { ready: true, slug, counts, ps2, trainingScenarios: scenarios, records: () => fleet.userData.records.length, fly, stops, training,
+    focusTradeRobot: (i = 0) => { const o = tradeBots.userData.live[i]; if (o) { fly(o.position, 7); S.controls.target.copy(o.position); } return !!o; },
+    companyRobots: () => ({ fleet: fleet.userData.episodes.filter(e => e.company).map(e => ({ task: e.task.id, robot: e.company, stands_in_for: e.vendor })), trade: tradeBots.userData.stats() }),
     debug: () => fleet.userData.episodes.map(e => ({ id: e.task.id, cls: e.t.cls, state: e.state, t0: +e.t0.toFixed(1), dist: +e.dist.toFixed(1),
       at: [+e.o.position.x.toFixed(1), +e.o.position.z.toFixed(1)], goal: [+e.goal.x.toFixed(1), +e.goal.y.toFixed(1)] })) };
 })().catch(e => { status('Could not load this world: ' + e.message); window.__wf = { ready: false, error: String(e) }; });

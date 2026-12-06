@@ -14,3 +14,5 @@ jobs:
           node-version: 24
       - name: site manifest, links and secrets
         run: node tools/check_site.mjs
+      - name: company robot models (GLB hashes, ids, usage index)
+        run: node tools/company_robot_usage.mjs && git diff --exit-code site/earth/models/robots/usage.json
