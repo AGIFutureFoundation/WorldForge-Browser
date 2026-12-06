@@ -233,7 +233,7 @@
     "bucket"
    ],
    "triangles": 2228,
-   "glb_sha256": "24c30b4d0da800adc4636477c2bc5f67ad4d0d04dc47ebf23c0cac91a5f7907f",
+   "glb_sha256": "31c9a4711b241cc52d8c0f613f049e180e5cc03fc9ce228be1b477e33a90d150",
    "source_mjcf": "trades/sim/mjcf/k1_excavator.xml"
   },
   "k1f_forestry": {
@@ -265,7 +265,7 @@
     "grab_r_joint"
    ],
    "triangles": 2324,
-   "glb_sha256": "463d485fd0eb0ef42bf08a080750e6c8e9445edd3e97b5cc42b4601867b99618",
+   "glb_sha256": "5866616221f2f247100baf6730abf533db0a0184ca844bee490409ac893bb394",
    "source_mjcf": "trades/sim/mjcf/k1f_forestry.xml"
   },
   "w1_weld_cell": {
