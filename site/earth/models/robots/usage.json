@@ -1,0 +1,208 @@
+{
+ "schema": "worldforge-earth/company-robot-usage/1",
+ "generated_by": "tools/company_robot_usage.mjs",
+ "robot_tasks": {
+  "total": 1030,
+  "on_company_robot": 549,
+  "vendor_kept": {
+   "boston-dynamics-spot": 163,
+   "unitree-go2": 156,
+   "bitcraze-crazyflie-2-1-plus": 162
+  }
+ },
+ "trade_scenarios": {
+  "total": 1033,
+  "with_company_robot": 980,
+  "trades_without_robot": {
+   "riggers": 19,
+   "millwrights": 2,
+   "glaziers": 8,
+   "teamsters": 2,
+   "battery-storage": 1,
+   "bricklayers": 4,
+   "cement-masons": 7,
+   "solar": 3,
+   "divers": 2,
+   "crane-ops": 1,
+   "ev-charging": 3,
+   "insulators": 1
+  }
+ },
+ "robots": {
+  "a1_forge": {
+   "name": "A1 Forge",
+   "robot_tasks": 315,
+   "trade_scenarios": 0,
+   "worlds": 154,
+   "trades": [],
+   "stands_in_for": [
+    "franka-fr3",
+    "kinova-gen3",
+    "universal-robots-ur10e"
+   ]
+  },
+  "m2_rover": {
+   "name": "M2 Rover",
+   "robot_tasks": 195,
+   "trade_scenarios": 0,
+   "worlds": 158,
+   "trades": [],
+   "stands_in_for": [
+    "clearpath-husky-a200",
+    "fetch-robotics-fetch"
+   ]
+  },
+  "h3_titan": {
+   "name": "H3 Titan",
+   "robot_tasks": 39,
+   "trade_scenarios": 0,
+   "worlds": 28,
+   "trades": [],
+   "stands_in_for": [
+    "pal-robotics-talos",
+    "softbank-nao"
+   ]
+  },
+  "t1_tender": {
+   "name": "T1 Tender",
+   "robot_tasks": 0,
+   "trade_scenarios": 6,
+   "worlds": 2,
+   "trades": [
+    "machinists"
+   ],
+   "stands_in_for": []
+  },
+  "s1_swift": {
+   "name": "S1 Swift",
+   "robot_tasks": 0,
+   "trade_scenarios": 0,
+   "worlds": 0,
+   "trades": [],
+   "stands_in_for": []
+  },
+  "k1_excavator": {
+   "name": "K1 Operator Kit",
+   "robot_tasks": 0,
+   "trade_scenarios": 136,
+   "worlds": 132,
+   "trades": [
+    "operating-eng"
+   ],
+   "stands_in_for": []
+  },
+  "k1f_forestry": {
+   "name": "K1-F Forestry",
+   "robot_tasks": 0,
+   "trade_scenarios": 11,
+   "worlds": 11,
+   "trades": [
+    "grounds",
+    "line-workers"
+   ],
+   "stands_in_for": []
+  },
+  "w1_weld_cell": {
+   "name": "W1 Weld Cell",
+   "robot_tasks": 0,
+   "trade_scenarios": 129,
+   "worlds": 125,
+   "trades": [
+    "welders"
+   ],
+   "stands_in_for": []
+  },
+  "r2_rebar": {
+   "name": "R2 Rebar Tier",
+   "robot_tasks": 0,
+   "trade_scenarios": 28,
+   "worlds": 20,
+   "trades": [
+    "ironworkers"
+   ],
+   "stands_in_for": []
+  },
+  "d2_driller": {
+   "name": "D2 Overhead Driller",
+   "robot_tasks": 0,
+   "trade_scenarios": 362,
+   "worlds": 159,
+   "trades": [
+    "electricians",
+    "fire-sprinkler",
+    "hvacr",
+    "pipefitters",
+    "sheetmetal"
+   ],
+   "stands_in_for": []
+  },
+  "f2_finisher": {
+   "name": "F2 Finisher",
+   "robot_tasks": 0,
+   "trade_scenarios": 6,
+   "worlds": 6,
+   "trades": [
+    "painters"
+   ],
+   "stands_in_for": []
+  },
+  "l1_marker": {
+   "name": "L1 Layout Marker",
+   "robot_tasks": 0,
+   "trade_scenarios": 140,
+   "worlds": 138,
+   "trades": [
+    "carpenters",
+    "surveyors"
+   ],
+   "stands_in_for": []
+  },
+  "n1_stitch": {
+   "name": "N1 Stitch Cell",
+   "robot_tasks": 0,
+   "trade_scenarios": 0,
+   "worlds": 0,
+   "trades": [],
+   "stands_in_for": []
+  },
+  "rf1_roofer": {
+   "name": "RF1 Roof Runner",
+   "robot_tasks": 0,
+   "trade_scenarios": 4,
+   "worlds": 4,
+   "trades": [
+    "roofers"
+   ],
+   "stands_in_for": []
+  },
+  "z1_cone": {
+   "name": "Z1 Cone Arm",
+   "robot_tasks": 0,
+   "trade_scenarios": 144,
+   "worlds": 142,
+   "trades": [
+    "laborers"
+   ],
+   "stands_in_for": []
+  },
+  "c3_crawler": {
+   "name": "C3 Confined-Space Crawler",
+   "robot_tasks": 0,
+   "trade_scenarios": 14,
+   "worlds": 14,
+   "trades": [
+    "hazmat",
+    "wastewater"
+   ],
+   "stands_in_for": []
+  },
+  "g1_grind_cell": {
+   "name": "G1 Grind Cell",
+   "robot_tasks": 0,
+   "trade_scenarios": 0,
+   "worlds": 0,
+   "trades": [],
+   "stands_in_for": []
+  }
+ }
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Company robot models | WorldForge Earth</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#2b333d; --ink:#e6edf3; --muted:#8b949e; --acc:#34d399; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--ink); display: grid; grid-template-columns: 300px 1fr 320px; height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 12px; }
+  aside.right { border-right: 0; border-left: 1px solid var(--line); }
+  h1 { font-size: 16px; margin: 0 0 4px; } h2 { font-size: 14px; margin: 14px 0 6px; color: var(--acc); }
+  .muted { color: var(--muted); font-size: 12px; }
+  button.robot { display: block; width: 100%; text-align: left; margin: 3px 0; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); background: #0f141a; color: var(--ink); cursor: pointer; min-height: 44px; }
+  button.robot[aria-pressed="true"] { border-color: var(--acc); background: #12261e; }
+  button.robot small { color: var(--muted); display: block; }
+  #view { position: relative; } #view canvas { display: block; width: 100%; height: 100%; }
+  .ctl { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; }
+  .ctl button { min-height: 44px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  label.j { display: grid; grid-template-columns: 1fr 70px; gap: 2px 8px; margin: 6px 0; font-size: 12px; }
+  label.j input { grid-column: 1 / 3; width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; } td { padding: 2px 0; border-bottom: 1px solid var(--line); } td:last-child { text-align: right; }
+  a { color: #60a5fa; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<aside>
+  <h1>Company robot models</h1>
+  <p class="muted">BuilderSpace Robotics line, exported from each robot's MuJoCo model at true size. Joints are named glTF nodes; the demo clip is a MuJoCo physics rollout. <a href="index.html">All worlds</a></p>
+  <div id="list" role="group" aria-label="robots"></div>
+</aside>
+<main id="view"><canvas id="c" aria-label="robot model viewer"></canvas>
+  <div class="ctl"><button id="play" type="button">Pause demo</button><button id="reset" type="button">Rest pose</button></div>
+</main>
+<aside class="right">
+  <h2 id="name">-</h2><p id="desc" class="muted"></p>
+  <table id="facts"></table>
+  <h2>Used in WorldForge</h2><table id="usage"></table>
+  <h2>Joints</h2><p class="muted">Drag to pose (pauses the demo). Values in rad, or m for sliding joints.</p><div id="joints"></div>
+</aside>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadManifest, makeCompanyRobot } from './js/company-robots.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b222b);
+const cam = new THREE.PerspectiveCamera(45, 1, 0.05, 200); cam.position.set(2.6, 1.8, 2.6);
+const ctl = new OrbitControls(cam, r.domElement); ctl.target.set(0, 0.6, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(3, 6, 2); scene.add(sun);
+scene.add(new THREE.GridHelper(10, 20, 0x3a4552, 0x2a323c));
+const [man, usage] = await Promise.all([loadManifest(), fetch('models/robots/usage.json').then(x => x.ok ? x.json() : null).catch(() => null)]);
+let cur = null, playing = true;
+function size() { const w = $('view').clientWidth, h = $('view').clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+async function show(id) {
+  document.querySelectorAll('button.robot').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  if (cur) scene.remove(cur);
+  const o = await makeCompanyRobot(id); cur = o; scene.add(o); playing = true; $('play').textContent = 'Pause demo';
+  const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), d = box.getSize(new THREE.Vector3()).length();
+  ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(d * 0.9, d * 0.55, d * 0.9)); cam.near = d / 100; cam.far = d * 40; cam.updateProjectionMatrix();
+  const s = o.userData.spec, u = usage?.robots?.[id];
+  $('name').textContent = s.name; $('desc').textContent = s.description;
+  $('facts').innerHTML = [['List price', '$' + s.list_price_usd.toLocaleString('en-US')], ['Plant', s.plant], ['Mass (sim)', s.mass_kg + ' kg'],
+    ['Size (L x H x W)', s.dims_m.join(' x ') + ' m'], ['Joints', s.joints.length], ['Triangles', s.triangles], ['Source', s.source_mjcf]]
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  $('usage').innerHTML = u ? [['Robot tasks', u.robot_tasks], ['Trade scenarios', u.trade_scenarios], ['Worlds', u.worlds],
+    ['Trades', u.trades.join(', ') || '-'], ['Stands in for', u.stands_in_for.join(', ') || '-']]
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') : '<tr><td>usage.json not found</td></tr>';
+  $('joints').innerHTML = '';
+  for (const [jn, node] of Object.entries(o.userData.joints)) {
+    const rg = node.userData.range || [-3.14, 3.14], l = document.createElement('label'); l.className = 'j';
+    l.innerHTML = `<span>${esc(jn)}</span><output>0</output><input type="range" min="${rg[0]}" max="${rg[1]}" step="0.001" value="0">`;
+    const inp = l.querySelector('input'), out = l.querySelector('output');
+    inp.addEventListener('input', () => { pause(); o.userData.setJoint(jn, +inp.value); out.textContent = (+inp.value).toFixed(3); });
+    $('joints').appendChild(l);
+  }
+  window.__robots = { id, joints: Object.keys(o.userData.joints), state: () => o.userData.jointState() };
+}
+function pause() { playing = false; $('play').textContent = 'Play demo'; }
+$('play').onclick = () => { if (!cur) return; playing = !playing; $('play').textContent = playing ? 'Pause demo' : 'Play demo'; };
+$('reset').onclick = () => { if (!cur) return; pause(); cur.userData.mixer.stopAllAction(); for (const jn of Object.keys(cur.userData.joints)) cur.userData.setJoint(jn, 0);
+  document.querySelectorAll('#joints input').forEach(i => { i.value = 0; i.previousElementSibling.textContent = '0'; }); cur.userData.mixer.clipAction(cur.userData.clip).play(); };
+$('list').innerHTML = Object.entries(man.robots).map(([id, s]) => `<button type="button" class="robot" data-id="${esc(id)}" aria-pressed="false">${esc(s.name)}<small>${esc(s.description)}</small></button>`).join('');
+$('list').onclick = e => { const b = e.target.closest('button.robot'); if (b) show(b.dataset.id); };
+const clock = new THREE.Clock();
+r.setAnimationLoop(() => { const dt = clock.getDelta(); if (cur && playing) cur.userData.mixer.update(dt); ctl.update(); r.render(scene, cam); });
+await show(new URLSearchParams(location.search).get('robot') || Object.keys(man.robots)[0]);
+</script>
+</body>
+</html>

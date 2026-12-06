@@ -8,6 +8,7 @@
 // Visuals are scaffold-accurate (simple geoms at true proportions); kinematics remain honest training-data scaffolds.
 import * as THREE from 'three';
 import { uniforms } from './core.js';
+import { standInFor, makeCompanyRobot } from './company-robots.js';
 
 export const TWINS = {
   'boston-dynamics-spot': { brand: 'Boston Dynamics', model: 'Spot', cls: 'quadruped', speed: 1.6,
@@ -179,6 +180,12 @@ function body(id) {
   g.userData.spec = t; g.userData.robotId = id;
   return g;
 }
+// A company robot's manifest entry in the TWINS shape the fleet loop reads (class 'arm' runs the pick cycle).
+function companyTwin(spec) {
+  return { brand: spec.brand, model: spec.name, cls: spec.cls === 'arm' ? 'arm' : spec.cls === 'humanoid' ? 'humanoid' : 'wheeled',
+    company_class: spec.cls, speed: spec.speed_mps || 0, size: spec.dims_m, mass_kg: spec.mass_kg, payload_kg: null, battery_min: 0,
+    dof: spec.dof, sensors: [], facts: `${spec.description}; list $${spec.list_price_usd.toLocaleString('en-US')}, built in ${spec.plant}` };
+}
 // One twin running one task: navigate (mobile) or a pick cycle (arm) toward the task's zone, on real slope.
 export function makeFleet(tasks, zones, ground, world) {
   const g = new THREE.Group(); g.name = 'robot-twins';
@@ -190,15 +197,22 @@ export function makeFleet(tasks, zones, ground, world) {
     const a = i * 1.1, start = new THREE.Vector2(Math.cos(a) * 26, Math.sin(a) * 26);
     const at = (t.cls === 'arm' || t.cls === 'drone') ? new THREE.Vector2(goal.x + Math.cos(a) * 8, goal.z + Math.sin(a) * 8) : start;
     o.position.set(at.x, ground.height(at.x, at.y) + 0.02, at.y); g.add(o);
-    episodes.push({ task, t, o, goal: new THREE.Vector2(goal.x + Math.cos(a) * 6, goal.z + Math.sin(a) * 6),
+    const ep = { task, t, o, goal: new THREE.Vector2(goal.x + Math.cos(a) * 6, goal.z + Math.sin(a) * 6),
       start: at.clone(), t0: 0, dist: 0, maxSlope: 0, stops: 0, state: 'running', route: [], events: [], joints: [],
-      sampleT: 0, ros: { cmd_vel: [0, 0], odom: [at.x, at.y, 0] } });
+      sampleT: 0, ros: { cmd_vel: [0, 0], odom: [at.x, at.y, 0] } };
+    episodes.push(ep);
+    // swap the vendor stand-in for the company robot of the same class once its GLB has loaded
+    standInFor(task.robot).then(cid => cid && makeCompanyRobot(cid, { scale: 1.6 }).then(c => {
+      const old = ep.o; c.position.copy(old.position); c.rotation.copy(old.rotation);
+      g.remove(old); g.add(c); ep.o = c; ep.company = cid; ep.vendor = task.robot; ep.t = companyTwin(c.userData.spec);
+      ep.jointNames = Object.keys(c.userData.joints);
+    })).catch(err => console.warn('company robot not loaded, vendor twin kept', task.robot, err));
   });
   function record(e, outcome) {
     const t = e.t;
     const battery = t.battery_min ? Math.max(2, Math.round(100 - e.t0 / 60 / t.battery_min * 100)) : 100;
     const r = { schema: 'worldforge-earth/robot-episode/3', world: world.slug, place: world.place,
-      robot: e.task.robot, manufacturer: { brand: t.brand, model: t.model, class: t.cls, dims_m: t.size,
+      robot: e.company || e.task.robot, ...(e.company ? { stands_in_for: e.vendor, joint_names: e.jointNames } : {}), manufacturer: { brand: t.brand, model: t.model, class: t.cls, dims_m: t.size,
         mass_kg: t.mass_kg, payload_kg: t.payload_kg, dof: t.dof, sensors: t.sensors, facts: t.facts },
       task_id: e.task.id, zone: e.task.zone, ros_action: e.task.ros?.action, topics: e.task.ros?.topics,
       outcome, duration_s: +e.t0.toFixed(2), path_m: +e.dist.toFixed(2), max_slope_deg: +e.maxSlope.toFixed(1),
@@ -209,10 +223,12 @@ export function makeFleet(tasks, zones, ground, world) {
       battery_pct: battery, core_temp_c: +(35 + Math.sin(e.t0 / 20) * 3 + (e.stops * 0.4)).toFixed(1),
       wind_mps: +Math.hypot(uniforms.uWind.value.x, uniforms.uWind.value.y).toFixed(2),
       weather: uniforms.uWeather?.value ?? 'clear',
-      sim: 'kinematic scaffold (visuals spec-accurate, not vendor physics)', ts: new Date().toISOString() };
+      sim: e.company ? 'company robot GLB from its MuJoCo model; joint motion = MuJoCo-recorded demo clip; route = kinematic scaffold'
+        : 'kinematic scaffold (visuals spec-accurate, not vendor physics)', ts: new Date().toISOString() };
     records.push(r); return r;
   }
   const jointsAt = (e) => { const u = e.o.userData, j = [];   // actuated DOF snapshot for the movement LM
+    if (u.company) { const js = u.jointState(); return e.jointNames.map(n => js[n]); }   // named MJCF joints
     (u.legs || []).forEach(l => { j.push(+((l.hip?.rotation.x ?? l.rotation.x) || 0).toFixed(2), +(l.knee?.rotation.z ?? 0).toFixed(2)); });
     (u.arms || []).forEach(a => j.push(+a.rotation.x.toFixed(2)));
     if (u.joint) j.push(+u.joint.rotation.z.toFixed(2));
@@ -229,9 +245,14 @@ export function makeFleet(tasks, zones, ground, world) {
       if (e.sampleT > 0.5) { sample(e); e.sampleT = 0; }   // 2 Hz route + joint sampling (movement-LM cadence)
       const t = e.t;
       // ---- idle-time animation of every actuated part (also runs while moving)
+      if (e.o.userData.company) e.o.userData.mixer.update(dt);   // MuJoCo-recorded joint clip
       const P = e.o.userData.props || []; P.forEach((p, k) => p.rotation.y += dt * (40 + k));
       (e.o.userData.wheels || []).forEach(w => w.rotation.x += dt * t.speed * 8);
       if (e.o.userData.scan) e.o.userData.scan.rotation.y += dt * 6;
+      if (t.cls === 'arm' && e.o.userData.company) {   // one pick cycle = one pass of the 8 s demo clip
+        if (e.t0 > (e.o.userData.clip?.duration || 8)) { record(e, 'success'); e.t0 = 0; e.route = []; e.joints = []; }
+        continue;
+      }
       if (t.cls === 'arm') {
         const j = e.o.userData.joint, w = e.o.userData.wrist;
         if (j) j.rotation.z = Math.sin(e.t0 * 1.4) * 0.9;
